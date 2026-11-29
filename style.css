@@ -1,3 +1,17 @@
+/* =====================================================
+   BUDGET & TO-DO  -  style.css (merged)
+   1. Theme colors
+   2. Base and page container
+   3. Tabs, cards, summary
+   4. Forms and controls
+   5. Lists and entries
+   6. To-do
+   7. Side panels, limits, chart, report
+   8. Screen sizes: tablet/desktop, landscape phone, small phone
+   9. Printing
+   ===================================================== */
+
+/* ---------- 1. Theme colors ---------- */
 :root {
   color-scheme: light;
   --bg: #eef1f6;
@@ -51,6 +65,7 @@
   --warn-bg: #3a2e10;
 }
 
+/* ---------- 2. Base and page container ---------- */
 *,
 *::before,
 *::after {
@@ -67,7 +82,13 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: "Sora", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family:
+    "Sora",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Arial,
+    sans-serif;
   line-height: 1.5;
 }
 
@@ -83,19 +104,21 @@ button {
 
 button:focus-visible,
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+summary:focus-visible {
   outline: 3px solid var(--in);
   outline-offset: 2px;
 }
 
+/* Keeps content clear of the notch and the home bar */
 .wrap {
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  padding:
-    calc(20px + env(safe-area-inset-top, 0px))
-    16px
-    calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: calc(20px + env(safe-area-inset-top, 0px))
+    max(16px, env(safe-area-inset-right, 0px))
+    calc(32px + env(safe-area-inset-bottom, 0px))
+    max(16px, env(safe-area-inset-left, 0px));
 }
 
 h1 {
@@ -107,6 +130,7 @@ h1 {
 .tagline {
   margin: 0 0 16px;
   color: var(--muted);
+  font-size: 0.9rem;
 }
 
 h2 {
@@ -127,7 +151,7 @@ section {
   display: none !important;
 }
 
-/* Tabs and cards */
+/* ---------- 3. Tabs, cards, summary ---------- */
 .tabs {
   display: flex;
   gap: 4px;
@@ -166,7 +190,6 @@ section {
   margin-top: 0;
 }
 
-/* Budget summary */
 .summary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -216,10 +239,10 @@ section {
   color: var(--out);
 }
 
-/* Responsive budget columns */
+/* Budget layout: one column on phones (wider screens: see section 8) */
 .budget-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-items: start;
 }
@@ -232,7 +255,7 @@ section {
   gap: 16px;
 }
 
-/* Forms and controls */
+/* ---------- 4. Forms and controls ---------- */
 form {
   display: grid;
   gap: 8px;
@@ -288,32 +311,38 @@ select {
   font-size: 0.88rem;
 }
 
-.entries-tools,
-.entries-heading,
-.report-month-label {
-  min-width: 0;
+.link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
-.entries-heading {
+/* Add-entry form: amount, type and category */
+.entry-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.entry-fields #category {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
 }
 
-.entries-heading h2 {
-  margin: 0;
+.form-actions .primary {
+  flex: 1;
 }
 
-.filter-control,
-.report-month-label {
-  display: grid;
-  gap: 4px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-/* Lists and entry actions */
+/* ---------- 5. Lists and entries ---------- */
 ul {
   margin: 0;
   padding: 0;
@@ -367,11 +396,12 @@ li:last-child {
 
 .small-action {
   flex: none;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
+  font-size: 0.8rem;
   cursor: pointer;
 }
 
@@ -381,6 +411,66 @@ li:last-child {
   color: var(--muted);
   font-style: italic;
   text-align: center;
+}
+
+.summary-card .filters {
+  margin: 0 0 8px;
+}
+
+.period-total {
+  margin: 8px 0 0;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+
+.entries-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.entries-heading h2 {
+  margin: 0 0 10px;
+}
+
+.count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.entries-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.entries-card .foot {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+/* ---------- 6. To-do ---------- */
+#todo {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+#todo .row {
+  align-items: center;
 }
 
 .done .grow {
@@ -395,7 +485,6 @@ input[type="checkbox"] {
   accent-color: var(--in);
 }
 
-/* To-do filters and reminders */
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -444,6 +533,7 @@ input[type="checkbox"] {
   flex: 1;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   color: var(--muted);
   font-size: 0.85rem;
 }
@@ -457,6 +547,65 @@ li.today small,
 li.soon small {
   color: var(--warn);
   font-weight: 600;
+}
+
+/* ---------- 7. Side panels, limits, chart, report ---------- */
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.panel > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.panel > summary::-webkit-details-marker {
+  display: none;
+}
+
+.panel > summary::after {
+  content: "▾";
+  margin-left: auto;
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+
+.panel[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.panel[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.panel-body {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.panel-body .muted-note {
+  margin: 0;
+}
+
+.history-count {
+  min-width: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 /* Spending limits */
@@ -476,7 +625,6 @@ li.soon small {
 .limit-overview {
   display: grid;
   gap: 10px;
-  margin-top: 16px;
 }
 
 .limit-item {
@@ -505,6 +653,7 @@ li.soon small {
   height: 100%;
   border-radius: inherit;
   background: var(--in);
+  transition: width 0.3s;
 }
 
 .limit-progress.warning {
@@ -515,7 +664,7 @@ li.soon small {
   background: var(--out);
 }
 
-/* Chart and report */
+/* Chart (the height must stay 240px: the script draws it at 240px) */
 .analytics-panel,
 .report-panel {
   min-width: 0;
@@ -525,20 +674,37 @@ li.soon small {
   display: block;
   width: 100%;
   max-width: 100%;
-  height: 220px;
+  height: 240px;
 }
 
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-  margin-top: 12px;
 }
 
 .chart-legend span {
   padding-left: 8px;
   overflow-wrap: anywhere;
   font-size: 0.85rem;
+}
+
+/* Report */
+.report-month-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.report-month-label input {
+  width: auto;
+}
+
+#monthlyReport h3 {
+  margin-top: 0;
 }
 
 .report-table {
@@ -553,90 +719,195 @@ li.soon small {
   text-align: left;
 }
 
-.report-table td {
-  text-align: right;
-}
-
-/* Footer and deleted-history panel */
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.link {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.history-panel {
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.history-panel summary {
-  cursor: pointer;
+.report-table th {
   font-weight: 600;
 }
 
-.history-count {
-  color: var(--muted);
-  font-weight: 400;
+.report-table td {
+  font-weight: 700;
+  text-align: right;
 }
 
-/* Wider screens */
-@media (min-width: 800px) {
+#monthlyReport ul {
+  padding-left: 18px;
+  list-style: disc;
+}
+
+#monthlyReport li {
+  display: list-item;
+  padding: 2px 0;
+  border: 0;
+}
+
+#monthlyReport li.empty {
+  display: block;
+  padding: 8px 0;
+  list-style: none;
+}
+
+/* ---------- 8. Screen sizes ---------- */
+
+/* Narrow phones, portrait: entry text and amount on top, buttons below */
+@media (max-width: 520px) {
+  #budgetList li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    row-gap: 6px;
+  }
+
+  #budgetList li > .grow {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  #budgetList li > .amt {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  #budgetList li > .small-action {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+
+  #budgetList li > .del {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+
+  #budgetList li.empty {
+    display: block;
+  }
+}
+
+/* Tablet, large phone in landscape, desktop */
+@media (min-width: 720px) {
   .wrap {
-    max-width: 1200px;
-    padding-right: 28px;
-    padding-left: 28px;
+    max-width: 1120px;
+    padding-right: max(28px, env(safe-area-inset-right, 0px));
+    padding-left: max(28px, env(safe-area-inset-left, 0px));
+  }
+
+  .app-header {
+    text-align: center;
+  }
+
+  .tabs {
+    width: 100%;
+    max-width: none;
+    margin-right: 0;
+    margin-left: 0;
+  }
+
+  .reminder {
+    max-width: 640px;
+    margin-right: auto;
+    margin-left: auto;
   }
 
   .summary {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .balance {
     grid-column: auto;
   }
+
+  .budget-grid {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .entries-tools {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .entries-tools select {
+    width: auto;
+  }
 }
 
-/* Phones and narrow windows */
-@media (max-width: 700px) {
+/* Large screens */
+@media (min-width: 1000px) {
+  .wrap {
+    padding-top: calc(28px + env(safe-area-inset-top, 0px));
+  }
+
   .budget-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 24px;
   }
 
-  .row {
-    flex-wrap: wrap;
+  .entry-fields {
+    grid-template-columns: 1.2fr 1fr 1fr;
   }
 
-  .entries-heading {
-    align-items: flex-start;
+  .entry-fields #category {
+    grid-column: auto;
+  }
+
+  #budgetList {
+    max-height: 560px;
+    padding-right: 4px;
+    overflow-y: auto;
+  }
+}
+
+/* Phone held sideways (short screens) */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wrap {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  h1 {
+    margin-bottom: 8px;
+    font-size: 1.2rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .tabs {
+    margin-bottom: 10px;
+  }
+
+  .summary {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .balance {
+    padding: 10px 14px;
+  }
+
+  .balance strong {
+    font-size: 1.4rem;
+  }
+
+  .budget-grid,
+  .budget-main,
+  .budget-side {
+    gap: 12px;
   }
 }
 
 /* Compact phones */
 @media (max-width: 380px) {
   .wrap {
-    padding-right: 12px;
-    padding-left: 12px;
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
   }
 
   .card {
+    padding: 12px;
+  }
+
+  .panel-body {
     padding: 12px;
   }
 
@@ -649,7 +920,7 @@ li.soon small {
   }
 }
 
-/* Keep printed reports readable */
+/* ---------- 9. Printing: only the monthly report ---------- */
 @media print {
   body {
     background: #ffffff;
@@ -658,16 +929,29 @@ li.soon small {
 
   .tabs,
   .reminder,
+  .app-header,
+  .summary,
+  #todo,
   .budget-main,
-  .budget-limit-card,
-  .analytics-panel,
-  .history-panel,
+  .budget-side > :not(.report-panel),
   #printReport {
     display: none !important;
+  }
+
+  .budget-grid {
+    display: block;
   }
 
   .wrap {
     max-width: none;
     padding: 0;
+  }
+
+  .panel {
+    border: 0;
+  }
+
+  .panel > summary::after {
+    display: none;
   }
 }
