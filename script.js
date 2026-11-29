@@ -853,6 +853,7 @@ function cancelEdit() {
 
 getElement("cancelEdit").addEventListener("click", cancelEdit);
 getElement("expensePeriod").addEventListener("change", drawBudget);
+getElement("chartPanel").addEventListener("toggle", drawExpenseChart);
 getElement("entrySearch").addEventListener("input", (event) => {
   entrySearchText = event.target.value.trim();
   drawBudget();
@@ -1126,6 +1127,11 @@ fillLimitInputs();
 const currentMonth = getTodayString().slice(0, 7);
 getElement("chartMonth").value = currentMonth;
 getElement("reportMonth").value = currentMonth;
+if (window.matchMedia("(max-width: 719px)").matches) {
+  document.querySelectorAll("details.panel").forEach((panel) => {
+    panel.open = false;
+  });
+}
 
 drawBudget();
 drawTodo();
