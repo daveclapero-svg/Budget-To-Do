@@ -54,7 +54,6 @@ let todoTasks = loadArray("tasks").map((task) => ({
 // GLOBAL VARIABLES
 // =====================================
 
-
 let deletedEntries = loadArray("deletedBudget");
 let spendingLimits = loadLimits();
 let currentFilter = "all";
@@ -125,11 +124,12 @@ function showTab(tabName) {
   tabNames.forEach((name) => {
     const selected = name === tabName;
     getElement(name).hidden = !selected;
-    getElement("tab-" + name).setAttribute(
-      "aria-selected",
-      String(selected),
-    );
+    getElement("tab-" + name).setAttribute("aria-selected", String(selected));
   });
+
+  if (tabName === "budget") {
+    drawExpenseChart();
+  }
 
   try {
     history.replaceState(null, "", "#" + tabName);
@@ -251,8 +251,7 @@ function updateReminderBox() {
   }
 
   reminderBox.textContent = "⚠ Reminder: " + messages.join(" · ");
-  reminderBox.className =
-    overdueCount > 0 ? "reminder" : "reminder soon";
+  reminderBox.className = overdueCount > 0 ? "reminder" : "reminder soon";
   reminderBox.hidden = false;
 }
 
@@ -399,19 +398,28 @@ function entryISO(entry) {
   return "";
 }
 
+function roundMoney(value) {
+  return Math.round(value * 100) / 100;
+}
+
 function totalsFor(entries) {
-  return entries.reduce(
+  const sums = entries.reduce(
     (totals, entry) => {
       const amount = Number(entry.amount) || 0;
 
       if (entry.type === "income") totals.income += amount;
       if (entry.type === "expense") totals.expenses += amount;
 
-      totals.balance = totals.income - totals.expenses;
       return totals;
     },
-    { income: 0, expenses: 0, balance: 0 },
+    { income: 0, expenses: 0 },
   );
+
+  return {
+    income: roundMoney(sums.income),
+    expenses: roundMoney(sums.expenses),
+    balance: roundMoney(sums.income - sums.expenses),
+  };
 }
 
 function calculateTotals() {
@@ -496,11 +504,7 @@ function calculatePeriodExpenses(period) {
   return budgetEntries.reduce((total, entry) => {
     const date = entryISO(entry);
 
-    if (
-      entry.type === "expense" &&
-      date >= startString &&
-      date < endString
-    ) {
+    if (entry.type === "expense" && date >= startString && date < endString) {
       return total + (Number(entry.amount) || 0);
     }
 
@@ -514,14 +518,12 @@ function showSummaryPeriod(period) {
     calculatePeriodExpenses(period),
   );
 
-  document
-    .querySelectorAll("[data-summary-period]")
-    .forEach((button) => {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.summaryPeriod === period),
-      );
-    });
+  document.querySelectorAll("[data-summary-period]").forEach((button) => {
+    button.setAttribute(
+      "aria-pressed",
+      String(button.dataset.summaryPeriod === period),
+    );
+  });
 }
 
 getElement("expenseSummaryFilters").addEventListener("click", (event) => {
@@ -586,8 +588,13 @@ function drawLimits() {
     track.appendChild(bar);
     card.append(title, detail, track);
     box.appendChild(card);
+  });
+}
 
-    getElement("limit-" + period).value = limit || "";
+function fillLimitInputs() {
+  ["day", "week", "month", "year"].forEach((period) => {
+    const limit = Number(spendingLimits[period]) || 0;
+    getElement("limit-" + period).value = limit > 0 ? limit : "";
   });
 }
 
@@ -598,8 +605,7 @@ getElement("limitForm").addEventListener("submit", (event) => {
     const value = getElement("limit-" + period).value.trim();
     const number = value === "" ? 0 : Number(value);
 
-    spendingLimits[period] =
-      Number.isFinite(number) && number > 0 ? number : 0;
+    spendingLimits[period] = Number.isFinite(number) && number > 0 ? number : 0;
   });
 
   try {
@@ -611,6 +617,7 @@ getElement("limitForm").addEventListener("submit", (event) => {
   }
 
   getElement("limitMsg").textContent = "Spending limits saved.";
+  fillLimitInputs();
   drawBudget();
 });
 
@@ -666,14 +673,23 @@ function drawDeletedHistory() {
     const amount = formatPeso(record.entry.amount);
     const category = record.entry.category || "Uncategorized";
     const deletedDate = new Date(record.deletedAt).toLocaleString();
-    meta.textContent =
-      category + " · " + amount + " · Deleted " + deletedDate;
+    meta.textContent = category + " · " + amount + " · Deleted " + deletedDate;
     info.appendChild(meta);
 
     const restoreButton = document.createElement("button");
     restoreButton.className = "small-action";
     restoreButton.textContent = "Restore";
     restoreButton.addEventListener("click", () => {
+      if (record.entry.type === "expense") {
+        const balanceInCentavos = Math.round(calculateTotals().balance * 100);
+        const amountInCentavos = Math.round(Number(record.entry.amount) * 100);
+
+        if (amountInCentavos > balanceInCentavos) {
+          alert("Not enough balance to restore this expense.");
+          return;
+        }
+      }
+
       budgetEntries.unshift(record.entry);
       deletedEntries = deletedEntries.filter((saved) => saved !== record);
       saveData("budget", budgetEntries);
@@ -739,15 +755,15 @@ function drawBudget() {
   const list = getElement("budgetList");
   list.textContent = "";
 
-if (visibleEntries.length === 0) {
-  list.appendChild(
-    createEmptyRow(
-      budgetEntries.length === 0
-        ? "No entries yet. Add your first income or expense above."
-        : "No matching entries.",
-    ),
-  );
-}
+  if (visibleEntries.length === 0) {
+    list.appendChild(
+      createEmptyRow(
+        budgetEntries.length === 0
+          ? "No entries yet. Add your first income or expense above."
+          : "No matching entries.",
+      ),
+    );
+  }
 
   visibleEntries.forEach((entry) => {
     const item = document.createElement("li");
@@ -789,6 +805,9 @@ if (visibleEntries.length === 0) {
         )
       ) {
         return;
+      }
+      if (entry === editingEntry) {
+        cancelEdit();
       }
 
       budgetEntries = budgetEntries.filter((saved) => saved !== entry);
@@ -843,15 +862,13 @@ getElement("budgetForm").addEventListener("submit", (event) => {
   event.preventDefault();
 
   const description = getElement("desc").value.trim();
-  const amount =
-    Math.round(Number(getElement("amount").value) * 100) / 100;
+  const amount = Math.round(Number(getElement("amount").value) * 100) / 100;
   const type = getElement("type").value;
   const category = getElement("category").value;
   const message = getElement("budgetMsg");
 
   if (!description || !Number.isFinite(amount) || amount <= 0) {
-    message.textContent =
-      "Enter a description and an amount greater than 0.";
+    message.textContent = "Enter a description and an amount greater than 0.";
     return;
   }
 
@@ -860,8 +877,16 @@ getElement("budgetForm").addEventListener("submit", (event) => {
     : budgetEntries;
   const balanceWithoutEdited = totalsFor(entriesWithoutEdited).balance;
 
-  if (type === "expense" && amount > balanceWithoutEdited) {
-    message.textContent = "Not enough balance for this expense.";
+  const balanceInCentavos = Math.round(balanceWithoutEdited * 100);
+  const amountInCentavos = Math.round(amount * 100);
+
+  if (type === "expense" && amountInCentavos > balanceInCentavos) {
+    message.textContent =
+      "Not enough balance. You have " +
+      formatPeso(Math.max(0, balanceWithoutEdited)) +
+      " but this expense is " +
+      formatPeso(amount) +
+      ".";
     return;
   }
 
@@ -872,8 +897,15 @@ getElement("budgetForm").addEventListener("submit", (event) => {
     const exceeded = canAddExpense(amount, editingEntry, targetDate);
 
     if (exceeded) {
+      const periodNames = {
+        day: "daily",
+        week: "weekly",
+        month: "monthly",
+        year: "yearly",
+      };
+
       message.textContent =
-        "This entry exceeds your " + exceeded + " spending limit.";
+        "This entry exceeds your " + periodNames[exceeded] + " spending limit.";
       return;
     }
   }
@@ -909,19 +941,23 @@ getElement("budgetForm").addEventListener("submit", (event) => {
 function clearBudget() {
   if (budgetEntries.length === 0) return;
 
-if (
-  confirm(
-    "Move all " +
-      budgetEntries.length +
-      " entries to deleted history? You can restore them later.",
-  )
-) {
-  budgetEntries.forEach(addToDeleted);
-  budgetEntries = [];
-  saveData("budget", budgetEntries);
-  saveData("deletedBudget", deletedEntries);
-  drawBudget();
-}
+  if (
+    confirm(
+      "Move all " +
+        budgetEntries.length +
+        " entries to deleted history? You can restore them later.",
+    )
+  ) {
+    if (editingEntry) {
+      cancelEdit();
+    }
+
+    budgetEntries.forEach(addToDeleted);
+    budgetEntries = [];
+    saveData("budget", budgetEntries);
+    saveData("deletedBudget", deletedEntries);
+    drawBudget();
+  }
 }
 
 // =====================================
@@ -931,8 +967,7 @@ if (
 function drawExpenseChart() {
   const canvas = getElement("expenseChart");
   const context = canvas.getContext("2d");
-  const month =
-    getElement("chartMonth").value || getTodayString().slice(0, 7);
+  const month = getElement("chartMonth").value || getTodayString().slice(0, 7);
   const totalsByCategory = {};
 
   budgetEntries
@@ -997,8 +1032,7 @@ function drawExpenseChart() {
 
     const label = document.createElement("span");
     label.textContent = name + ": " + formatPeso(value);
-    label.style.borderLeft =
-      "4px solid " + colors[index % colors.length];
+    label.style.borderLeft = "4px solid " + colors[index % colors.length];
     legend.appendChild(label);
   });
 
@@ -1009,8 +1043,7 @@ function drawExpenseChart() {
 }
 
 function drawMonthlyReport() {
-  const month =
-    getElement("reportMonth").value || getTodayString().slice(0, 7);
+  const month = getElement("reportMonth").value || getTodayString().slice(0, 7);
   const entries = budgetEntries.filter(
     (entry) => entryISO(entry).slice(0, 7) === month,
   );
@@ -1074,18 +1107,21 @@ function drawMonthlyReport() {
 getElement("chartMonth").addEventListener("change", drawExpenseChart);
 getElement("reportMonth").addEventListener("change", drawMonthlyReport);
 getElement("printReport").addEventListener("click", () => window.print());
+window.addEventListener("resize", () => {
+  if (!getElement("budget").hidden) {
+    drawExpenseChart();
+  }
+});
 
 // =====================================
 // STARTUP
 // =====================================
 
-getElement("clearHistoryButton").addEventListener(
-  "click",
-  clearDeletedHistory,
-);
+getElement("clearHistoryButton").addEventListener("click", clearDeletedHistory);
 
 sortTasksByDueDate();
 updateDateLimit();
+fillLimitInputs();
 
 const currentMonth = getTodayString().slice(0, 7);
 getElement("chartMonth").value = currentMonth;
@@ -1100,10 +1136,16 @@ window.addEventListener("hashchange", () => {
   showTab(location.hash === "#todo" ? "todo" : "budget");
 });
 
+let lastDrawnDate = getTodayString();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     updateDateLimit();
     drawTodo();
+
+    if (getTodayString() !== lastDrawnDate) {
+      lastDrawnDate = getTodayString();
+      drawBudget();
+    }
   }
 });
 
