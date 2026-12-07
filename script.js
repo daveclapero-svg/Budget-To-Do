@@ -388,8 +388,13 @@ function entryISO(entry) {
   }
 
   if (typeof entry.date === "string") {
-    const parsed = new Date(entry.date);
+    const savedDate = entry.date.trim();
 
+    if (isValidISODate(savedDate)) {
+      return savedDate;
+    }
+
+    const parsed = new Date(savedDate);
     if (!Number.isNaN(parsed.getTime())) {
       return formatDateString(parsed);
     }
@@ -729,6 +734,104 @@ function clearDeletedHistory() {
 }
 
 // =====================================
+// DATE FORMAT OPTION
+//
+// Paste this whole block into script.js, just ABOVE the
+// "BUDGET DISPLAY AND ENTRY EDITING" banner.
+//
+// It only changes how dates are SHOWN on screen.
+// Your saved entries are never changed.
+// =====================================
+
+const DATE_FORMATS = ["dd/mm/yyyy", "mm/dd/yyyy", "month-day-year"];
+const DEFAULT_DATE_FORMAT = "month-day-year";
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+// Read the saved choice. Anything unexpected falls back to the default.
+function loadDateFormat() {
+  try {
+    const saved = localStorage.getItem("dateFormat");
+    return DATE_FORMATS.includes(saved) ? saved : DEFAULT_DATE_FORMAT;
+  } catch (error) {
+    return DEFAULT_DATE_FORMAT;
+  }
+}
+
+let selectedDateFormat = loadDateFormat();
+
+// Turn "2026-11-13" into the chosen format.
+// It splits the text instead of using new Date(), so a time zone
+// can never shift the day by one.
+function formatISODate(isoDate, format) {
+  const parts = isoDate.split("-");
+
+  if (parts.length !== 3) {
+    return isoDate;
+  }
+
+  const year = parts[0];
+  const month = parts[1];
+  const day = parts[2];
+
+  if (format === "dd/mm/yyyy") {
+    return day + "/" + month + "/" + year;
+  }
+
+  if (format === "mm/dd/yyyy") {
+    return month + "/" + day + "/" + year;
+  }
+
+  return MONTH_NAMES[Number(month) - 1] + " " + Number(day) + ", " + year;
+}
+
+// The date text to show for one budget entry.
+// entryISO() already understands old and new entries.
+function formatEntryDate(entry) {
+  const isoDate = entryISO(entry);
+
+  if (!isoDate) {
+    return entry.date || ""; // keep whatever text was saved
+  }
+
+  return formatISODate(isoDate, selectedDateFormat);
+}
+
+// Connect the dropdown. If it is missing from the HTML, nothing breaks.
+const dateFormatSelect = getElement("dateFormat");
+
+if (dateFormatSelect) {
+  dateFormatSelect.value = selectedDateFormat;
+
+  dateFormatSelect.addEventListener("change", () => {
+    selectedDateFormat = DATE_FORMATS.includes(dateFormatSelect.value)
+      ? dateFormatSelect.value
+      : DEFAULT_DATE_FORMAT;
+
+    try {
+      localStorage.setItem("dateFormat", selectedDateFormat);
+    } catch (error) {
+      // The choice still works until the page is closed.
+    }
+
+    drawBudget();
+  });
+}
+
+// =====================================
 // BUDGET DISPLAY AND ENTRY EDITING
 // =====================================
 
@@ -773,7 +876,7 @@ function drawBudget() {
 
     const meta = document.createElement("small");
     meta.textContent =
-      (entry.date || entryISO(entry)) +
+      formatEntryDate(entry) +
       " · " +
       (entry.category || "Other") +
       " · " +
